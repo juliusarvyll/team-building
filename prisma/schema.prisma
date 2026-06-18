@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model EventSession {
+  id           Int                 @id @default(autoincrement())
+  name         String
+  teams        Team[]
+  participants Participant[]
+  history      AssignmentHistory[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+}
+
+model Team {
+  id           Int                 @id @default(autoincrement())
+  name         String
+  color        String
+  maxMembers   Int
+  sessionId    Int
+  session      EventSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  participants Participant[]
+  history      AssignmentHistory[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([sessionId])
+}
+
+model Participant {
+  id           Int                 @id @default(autoincrement())
+  fullName     String
+  avatarUrl    String?
+  assigned     Boolean             @default(false)
+  teamId       Int?
+  team         Team?               @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  sessionId    Int
+  session      EventSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  history      AssignmentHistory[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([sessionId])
+  @@index([teamId])
+}
+
+model AssignmentHistory {
+  id            Int          @id @default(autoincrement())
+  participantId Int
+  teamId        Int?
+  sessionId     Int
+  action        String
+  participant   Participant  @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  team          Team?        @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  session       EventSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdAt     DateTime     @default(now())
+
+  @@index([sessionId])
+  @@index([participantId])
+  @@index([teamId])
+}
